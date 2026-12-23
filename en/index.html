@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-force="en" data-base="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#15171c">
+<title>Intent Link Space</title>
+<meta name="description" content="Different thoughts. The same knot underneath. A playtest of a space where you meet the people stuck on the same thing as you, even when you are thinking about completely different things.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Intent Link Space">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Intent Link Space">
+<meta property="og:description" content="Different thoughts. The same knot underneath. Meet the people stuck on the same thing as you. A playtest, by invitation.">
+<meta property="og:url" content="https://s8712027-prog.github.io/intent-link-space/en/">
+<meta property="og:image" content="https://s8712027-prog.github.io/intent-link-space/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Intent Link Space: two branches growing from different starting points meet at one glowing point.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Intent Link Space">
+<meta name="twitter:description" content="Different thoughts. The same knot underneath. A playtest, by invitation.">
+<meta name="twitter:image" content="https://s8712027-prog.github.io/intent-link-space/og-en.png">
+<style>
+  html,body{margin:0;height:100%;background:#15171c;color:#ecebe6;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:32px 24px;box-sizing:border-box;text-align:center;gap:14px}
+  h1{font-size:22px;font-weight:600;margin:0}
+  p{font-size:16px;line-height:1.6;margin:0;color:#b6bac2;max-width:30em}
+  .dot{width:10px;height:10px;border-radius:50%;background:#949aa5;animation:b 1.2s ease-in-out infinite}
+  @keyframes b{50%{opacity:.25}}
+  button{font:inherit;font-size:16px;color:#ecebe6;background:#242833;border:1px solid #3a3f4a;
+    border-radius:10px;padding:10px 18px;cursor:pointer}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="t">Intent Link Space</h1>
+  <div class="dot" id="dot" aria-hidden="true"></div>
+  <p id="m">Connecting…</p>
+  <button id="r" hidden>Try again</button>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var force = document.documentElement.getAttribute("data-force") || "";      // 英文入口固定英文
+  var base = document.documentElement.getAttribute("data-base") || "";        // 英文入口在 en/ 底下，live.json 在上一層
+  if (force) q.set("lang", force);
+  var en = q.get("lang") === "en" || (q.get("lang") !== "zh" && !/^zh/i.test(navigator.language || ""));
+  var S = en
+    ? { t: "Intent Link Space", c: "Connecting…", off: "Taking a break right now: the host computer is offline. This page keeps trying on its own, or you can come back a little later.", r: "Try again" }
+    : { t: "意圖連結空間", c: "連線中…", off: "目前休息中：主機暫時沒開。這一頁會自己再試，你也可以晚一點再回來。", r: "再試一次" };
+  document.documentElement.lang = en ? "en" : "zh-Hant";
+  var t = document.getElementById("t"), m = document.getElementById("m"), d = document.getElementById("dot"), r = document.getElementById("r");
+  t.textContent = S.t; r.textContent = S.r;
+  var timer = null;
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function withTimeout(p, ms) { return Promise.race([p, wait(ms).then(function () { throw new Error("timeout"); })]); }
+  function offline() {
+    m.textContent = S.off; d.hidden = true; r.hidden = false;
+    clearTimeout(timer); timer = setTimeout(go, 20000);
+  }
+  function go() {
+    clearTimeout(timer); m.textContent = S.c; d.hidden = false; r.hidden = true;
+    withTimeout(fetch(base + "live.json?t=" + Date.now(), { cache: "no-store" }).then(function (x) { return x.json(); }), 10000)
+      .then(function (j) {
+        var u = String(j && j.url || "");
+        if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) throw new Error("no url");
+        return withTimeout(fetch(u + "/api/health", { cache: "no-store" }), 10000).then(function (h) {
+          if (!h.ok) throw new Error("down");
+          var qs = q.toString();
+          location.replace(u + "/" + (qs ? "?" + qs : "") + location.hash);
+        });
+      })
+      .catch(offline);
+  }
+  r.addEventListener("click", go);
+  go();
+})();
+</script>
+</body>
+</html>

@@ -44,6 +44,9 @@
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
+  var force = document.documentElement.getAttribute("data-force") || "";      // 英文入口固定英文
+  var base = document.documentElement.getAttribute("data-base") || "";        // 英文入口在 en/ 底下，live.json 在上一層
+  if (force) q.set("lang", force);
   var en = q.get("lang") === "en" || (q.get("lang") !== "zh" && !/^zh/i.test(navigator.language || ""));
   var S = en
     ? { t: "Intent Link Space", c: "Connecting…", off: "Taking a break right now: the host computer is offline. This page keeps trying on its own, or you can come back a little later.", r: "Try again" }
@@ -60,13 +63,14 @@
   }
   function go() {
     clearTimeout(timer); m.textContent = S.c; d.hidden = false; r.hidden = true;
-    withTimeout(fetch("live.json?t=" + Date.now(), { cache: "no-store" }).then(function (x) { return x.json(); }), 10000)
+    withTimeout(fetch(base + "live.json?t=" + Date.now(), { cache: "no-store" }).then(function (x) { return x.json(); }), 10000)
       .then(function (j) {
         var u = String(j && j.url || "");
         if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) throw new Error("no url");
         return withTimeout(fetch(u + "/api/health", { cache: "no-store" }), 10000).then(function (h) {
           if (!h.ok) throw new Error("down");
-          location.replace(u + "/" + location.search + location.hash);
+          var qs = q.toString();
+          location.replace(u + "/" + (qs ? "?" + qs : "") + location.hash);
         });
       })
       .catch(offline);
