@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#15171c">
+<title>意圖連結空間 · Intent Link Space</title>
+<style>
+  html,body{margin:0;height:100%;background:#15171c;color:#ecebe6;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:32px 24px;box-sizing:border-box;text-align:center;gap:14px}
+  h1{font-size:22px;font-weight:600;margin:0}
+  p{font-size:16px;line-height:1.6;margin:0;color:#b6bac2;max-width:30em}
+  .dot{width:10px;height:10px;border-radius:50%;background:#949aa5;animation:b 1.2s ease-in-out infinite}
+  @keyframes b{50%{opacity:.25}}
+  button{font:inherit;font-size:16px;color:#ecebe6;background:#242833;border:1px solid #3a3f4a;
+    border-radius:10px;padding:10px 18px;cursor:pointer}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="t">意圖連結空間</h1>
+  <div class="dot" id="dot" aria-hidden="true"></div>
+  <p id="m">連線中…</p>
+  <button id="r" hidden>再試一次</button>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var en = q.get("lang") === "en" || (q.get("lang") !== "zh" && !/^zh/i.test(navigator.language || ""));
+  var S = en
+    ? { t: "Intent Link Space", c: "Connecting…", off: "Taking a break right now: the host computer is offline. This page keeps trying on its own, or you can come back a little later.", r: "Try again" }
+    : { t: "意圖連結空間", c: "連線中…", off: "目前休息中：主機暫時沒開。這一頁會自己再試，你也可以晚一點再回來。", r: "再試一次" };
+  document.documentElement.lang = en ? "en" : "zh-Hant";
+  var t = document.getElementById("t"), m = document.getElementById("m"), d = document.getElementById("dot"), r = document.getElementById("r");
+  t.textContent = S.t; r.textContent = S.r;
+  var timer = null;
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function withTimeout(p, ms) { return Promise.race([p, wait(ms).then(function () { throw new Error("timeout"); })]); }
+  function offline() {
+    m.textContent = S.off; d.hidden = true; r.hidden = false;
+    clearTimeout(timer); timer = setTimeout(go, 20000);
+  }
+  function go() {
+    clearTimeout(timer); m.textContent = S.c; d.hidden = false; r.hidden = true;
+    withTimeout(fetch("live.json?t=" + Date.now(), { cache: "no-store" }).then(function (x) { return x.json(); }), 10000)
+      .then(function (j) {
+        var u = String(j && j.url || "");
+        if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) throw new Error("no url");
+        return withTimeout(fetch(u + "/api/health", { cache: "no-store" }), 10000).then(function (h) {
+          if (!h.ok) throw new Error("down");
+          location.replace(u + "/" + location.search + location.hash);
+        });
+      })
+      .catch(offline);
+  }
+  r.addEventListener("click", go);
+  go();
+})();
+</script>
+</body>
+</html>
