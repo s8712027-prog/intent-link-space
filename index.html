@@ -66,7 +66,7 @@
     withTimeout(fetch(base + "live.json?t=" + Date.now(), { cache: "no-store" }).then(function (x) { return x.json(); }), 10000)
       .then(function (j) {
         var u = String(j && j.url || "");
-        if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) throw new Error("no url");
+        if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)?\.trycloudflare\.com$/.test(u)) throw new Error("no url");
         return withTimeout(fetch(u + "/api/health", { cache: "no-store" }), 10000).then(function (h) {
           if (!h.ok) throw new Error("down");
           var qs = q.toString();
